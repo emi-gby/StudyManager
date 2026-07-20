@@ -18,4 +18,8 @@
   "id" : 5,
   "topic_name" : "CLOUD DEVELOPMENT",
   "is_completed" : false
+}, {
+  "id" : 6,
+  "topic_name" : "TEST",
+  "is_completed" : true
 } ]

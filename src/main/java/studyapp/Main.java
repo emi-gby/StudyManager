@@ -3,14 +3,12 @@ package studyapp;
 import studyapp.model.Topic;
 import studyapp.repository.TopicRepository;
 import studyapp.service.TopicService;
+import studyapp.console.Console;
 import studyapp.util.Input;
 import studyapp.enums.CompleteTopicResult;
 
-import java.io.IOException;
-
-
 public class Main {
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args)  {
 
         TopicRepository repository = new TopicRepository();
         TopicService service = new TopicService(repository);
@@ -18,12 +16,13 @@ public class Main {
         systemStart(service);
     }
 
-    public static void systemStart(TopicService service) throws IOException {
+    public static void systemStart(TopicService service) {
 
         int option;
 
         do {
-            option = displayMenu();
+            Console.menu();
+            option = Input.readInt("Enter your choice: ");
 
             switch (option) {
                 case 1 -> addTopic(service);
@@ -32,54 +31,34 @@ public class Main {
                 case 4 -> concludeTopic(service);
                 case 5 -> editTopic(service);
                 case 6 -> deleteTopic(service);
-                case 0 -> System.out.println("Exiting the system.");
-                default -> System.out.println("This is not an option.");
+                case 0 -> Console.warning("Exiting the system.");
+                default -> Console.err("This is not an option.");
             }
         } while(option != 0);
     }
 
-    public static int displayMenu() {
-
-        System.out.print("""
-                ************************
-                     STUDY MANAGER
-                ************************
-                1. Add Topic;
-                2. List Topics;
-                3. Search Topics
-                4. Conclude Topic
-                5. Edit Topic
-                6. Delete Topic
-                0. Quit
-                ************************
-                """);
-
-        return Input.readInt("Enter your choice: ");
-    }
-
     public static void displayTopic(Topic topic) {
         if (topic == null) {
-            System.out.println("Topic not found.");
+            Console.err("Topic not found.");
             return;
         }
-        System.out.printf("Topic Name: %s\nTopic Id: %d\nConcluded: %b\n",
-                topic.getTopicName(), topic.getId(), topic.getIsCompleted());
+        Console.displayTopic(topic.getId(), topic.getTopicName(), topic.getIsCompleted());
     }
 
     public static void addTopic(TopicService service)  {
         String topicName = Input.readString("Enter topic name: ").toUpperCase();
         service.addTopic(topicName);
-        System.out.println("Topic " + topicName + " Added successfully");
+        Console.success("Topic " + topicName + " Added successfully");
     }
 
     public static void listTopics(TopicService service) {
         if (service.getAllTopics().isEmpty()) {
-            System.out.println("No topics saved yet.");
+            Console.warning("No topics saved yet.");
             return;
         }
         for (Topic topic : service.getAllTopics()) {
             String statusBox = topic.getIsCompleted() ? "[✔]" : "[ ]";
-            System.out.printf("id: %d | %s %s\n", topic.getId(), statusBox, topic.getTopicName());
+            Console.listTopics(topic.getId(), statusBox, topic.getTopicName());
         }
     }
 
@@ -95,11 +74,11 @@ public class Main {
         CompleteTopicResult result = service.completeTopic(id);
 
         switch (result) {
-            case CompleteTopicResult.NOT_FOUND -> System.out.println("Topic not found.");
-            case CompleteTopicResult.ALREADY_COMPLETED -> System.out.println("Topic already completed.");
+            case CompleteTopicResult.NOT_FOUND -> Console.err("Topic not found.");
+            case CompleteTopicResult.ALREADY_COMPLETED -> Console.warning("Topic already completed.");
             case CompleteTopicResult.COMPLETED -> {
                 Topic topic = service.getTopicById(id);
-                System.out.printf("[✔] %s\nTopic completed.\n", topic.getTopicName());
+                Console.success("Topic " + topic.getTopicName() + " completed.");
             }
         }
     }
@@ -109,7 +88,7 @@ public class Main {
         Topic topic = service.getTopicById(id);
 
         if (topic == null) {
-            System.out.println("Topic not found.");
+            Console.err("Topic not found.");
             return;
         }
         displayTopic(topic);
@@ -118,16 +97,16 @@ public class Main {
             int choice = Input.readInt("1. Change name\n2. Change to not completed\nEnter your choice: ");
             if (choice == 2) {
                 service.updateTopicStatus(id, false);
-                System.out.println("Topic Status was updated successfully.");
+                Console.success("Topic Status was updated successfully.");
                 return;
             } else if (choice != 1) {
-                System.out.println("Not a valid option.");
+                Console.warning("Not a valid option.");
                 return;
             }
         }
         String newName = Input.readString("Enter the new name for the topic: ").toUpperCase();
         service.updateTopicName(id, newName);
-        System.out.println("Topic name was updated to " + newName + " successfully.");
+        Console.success("Topic name was updated to " + newName + " successfully.");
     }
 
     public static void deleteTopic(TopicService service)  {
@@ -135,11 +114,11 @@ public class Main {
         Topic topic = service.getTopicById(id);
 
         if (topic == null) {
-            System.out.println("Topic not found.");
+            Console.err("Topic not found.");
         } else {
             String name = topic.getTopicName();
             service.removeTopic(id);
-            System.out.printf("Topic %s was deleted successfully.\n", name);
+            Console.success("Topic " + name + " was deleted successfully.\n");
         }
     }
 }
